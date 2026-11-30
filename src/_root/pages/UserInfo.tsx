@@ -1,3 +1,4 @@
+import { authPost } from "@/lib/backend/session";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import {
@@ -22,7 +23,6 @@ import { Loader } from "@/components/shared";
 const UserInfo = () => {
   const { userId } = useParams<{ userId: string }>();
   const { loanId } = useParams<{ loanId: string }>();
-  const token = localStorage.getItem("authToken");
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerType, setDrawerType] = useState<"installment" | "charge">("installment");
   const [loanInstallmentAmt, setLoanInstallmentAmt] = useState(0);
@@ -51,17 +51,10 @@ const UserInfo = () => {
   useEffect(() => {
     const fetchDataDetails = async () => {
       try {
-        const response = await fetch(import.meta.env.VITE_GET_LOAN_DETAILS, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `${token}`,
-          },
-          body: JSON.stringify({
+        const response = await authPost(import.meta.env.VITE_GET_LOAN_DETAILS, {
             user_id: userId,
             query_type: "user_all_loan",
-          }),
-        });
+          });
 
         if (!response.ok) {
           throw new Error(`Error: ${response.statusText}`);
@@ -94,16 +87,9 @@ const UserInfo = () => {
 
     const fetchChargeDetails = async () => {
       try {
-        const response = await fetch(import.meta.env.VITE_GET_CHARGE_DETAILS, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `${token}`,
-          },
-          body: JSON.stringify({
+        const response = await authPost(import.meta.env.VITE_GET_CHARGE_DETAILS, {
             loan_id: loanId
-          }),
-        });
+          });
 
         if (!response.ok) {
           throw new Error(`Error: ${response.statusText}`);
@@ -125,7 +111,7 @@ const UserInfo = () => {
 
     fetchDataDetails();
     fetchChargeDetails();
-  }, [userId, token, loanId]);
+  }, [userId, loanId]);
 
   const onClick = (adjustment: number, type: "installment" | "charge") => {
     if (type === "installment") {
@@ -167,41 +153,21 @@ const UserInfo = () => {
   const handleNoticeDownload = async () => {
     setLoadingNotice(true); // Start loading
     try {
-      const generateResponse = await fetch(
-        import.meta.env.VITE_GENERATE_LETTER_NOTICE,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `${token}`,
-          },
-          body: JSON.stringify({
+      const generateResponse = await authPost(import.meta.env.VITE_GENERATE_LETTER_NOTICE, {
             doc_type: "notice",
             user_id: userId,
             loan_id: loanId,
-          }),
-        }
-      );
+          });
 
       if (!generateResponse.ok) {
         throw new Error(`Error: ${generateResponse.statusText}`);
       }
 
-      const getUserDocumentUrlResponse = await fetch(
-        import.meta.env.VITE_GET_USER_DOCUMENT_URL,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `${token}`,
-          },
-          body: JSON.stringify({
+      const getUserDocumentUrlResponse = await authPost(import.meta.env.VITE_GET_USER_DOCUMENT_URL, {
             all_images: true,
             user_id: userId,
             loan_id: loanId,
-          }),
-        }
-      );
+          });
 
       if (!getUserDocumentUrlResponse.ok) {
         throw new Error(`Error: ${getUserDocumentUrlResponse.statusText}`);
@@ -240,14 +206,7 @@ const UserInfo = () => {
             payment_type: "autopay_bounce_charge"
           }
         }
-      const response = await fetch(import.meta.env.VITE_GENERATE_QR, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await authPost(import.meta.env.VITE_GENERATE_QR, payload);
 
       if (!response.ok) {
         throw new Error(`Error: ${response.statusText}`);
